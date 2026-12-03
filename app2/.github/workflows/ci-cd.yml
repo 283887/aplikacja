@@ -18,10 +18,7 @@ jobs:
 
       - name: Run unit tests
         run: |
-          echo "Testy jednostkowe - dostosuj do swojego projektu"
-          # npm install && npm test
-          # lub: pip install -r requirements.txt && pytest
-          # lub: mvn test
+          echo "Testy jednostkowe"
 
   build-and-deploy:
     name: Build, Push & Deploy
@@ -63,4 +60,12 @@ jobs:
 
       - name: Run integration tests
         run: |
-          echo "Testy integracyjne - dostosuj do swojego projektu"
+          echo "Testy integracyjne"
+
+      - name: Deploy to Amazon ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
+        with:
+          task-definition: nasza-aplikacja-task
+          service: nasza-aplikacja-task-service-iza38xlz
+          cluster: nasza-aplikacja-cluster
+          wait-for-service-stability: true
