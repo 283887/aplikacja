@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
 
+
 env:
   AWS_REGION: eu-north-1
   ECR_REPOSITORY: nasza-aplikacja
