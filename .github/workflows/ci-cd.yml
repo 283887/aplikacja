@@ -75,5 +75,5 @@ jobs:
         uses: aws-actions/amazon-ecs-deploy-task-definition@v1
         with:
           task-definition: task-definition.json
-          service: service: nasza-aplikacja-task-service-iza38xlz
+          service: nasza-aplikacja-task-service-iza38xlz
           cluster: nasza-aplikacja-cluster
