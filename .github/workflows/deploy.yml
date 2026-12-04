@@ -10,8 +10,8 @@ env:
   IMAGE_TAG: ${{ github.sha }}
   CONTAINER_NAME: nasza-aplikacja
   APP_PORT: 3000
-  DOCKERFILE_PATH: aplikacja/app2/Dockerfile   # ← your Dockerfile location
-  BUILD_CONTEXT: aplikacja/app2                # ← folder containing your app code
+  DOCKERFILE_PATH: app2/Dockerfile   # ← your Dockerfile location
+  BUILD_CONTEXT: app2                # ← folder containing your app code
 
 jobs:
   deploy:
