@@ -66,7 +66,7 @@ jobs:
       - name: Deploy to Amazon ECS
         uses: aws-actions/amazon-ecs-deploy-task-definition@v1
         with:
-          task-definition: nasza-aplikacja-task
-          service: nasza-aplikacja-task-service-iza38xlz
+          task-definition: task-definition.json
+          service: nasza-aplikacja-service
           cluster: nasza-aplikacja-cluster
-          wait-for-service-stability: true
+
