@@ -4,15 +4,14 @@ on:
   push:
     branches: [main]
 
-
 env:
   AWS_REGION: eu-north-1
   ECR_REPOSITORY: nasza-aplikacja
-  IMAGE_TAG: ${{ github.sha }}
+  IMAGE_TAG: ${{ github.sha }}-${{ github.run_number }}
   CONTAINER_NAME: nasza-aplikacja
   APP_PORT: 3000
-  DOCKERFILE_PATH: app2/Dockerfile   # ← your Dockerfile location
-  BUILD_CONTEXT: app2                # ← folder containing your app code
+  DOCKERFILE_PATH: app2/Dockerfile
+  BUILD_CONTEXT: app2
 
 jobs:
   deploy:
@@ -54,4 +53,11 @@ jobs:
 
             docker pull 102809077349.dkr.ecr.eu-north-1.amazonaws.com/${{ env.ECR_REPOSITORY }}:${{ env.IMAGE_TAG }}
 
-          
+            docker stop ${{ env.CONTAINER_NAME }} || true
+            docker rm ${{ env.CONTAINER_NAME }} || true
+
+            docker run -d \
+              --name ${{ env.CONTAINER_NAME }} \
+              --restart always \
+              -p 0.0.0.0:${{ env.APP_PORT }}:${{ env.APP_PORT }} \
+              102809077349.dkr.ecr.eu-north-1.amazonaws.com/${{ env.ECR_REPOSITORY }}:${{ env.IMAGE_TAG }}
