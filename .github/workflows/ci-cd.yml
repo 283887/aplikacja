@@ -54,14 +54,21 @@ jobs:
       - name: Security scan (Trivy)
         uses: aquasecurity/trivy-action@master
         with:
-          trivyignores: ./app2/.trivyignore
           image-ref: ${{ steps.build-image.outputs.image }}
           exit-code: '1'
           severity: 'CRITICAL'
+          trivyignores: ./app2/.trivyignore
 
       - name: Run integration tests
         run: |
           echo "Testy integracyjne"
+
+      - name: Download task definition from AWS
+        run: |
+          aws ecs describe-task-definition \
+            --task-definition nasza-aplikacja-task \
+            --query taskDefinition \
+            > task-definition.json
 
       - name: Deploy to Amazon ECS
         uses: aws-actions/amazon-ecs-deploy-task-definition@v1
@@ -69,4 +76,3 @@ jobs:
           task-definition: task-definition.json
           service: nasza-aplikacja-service
           cluster: nasza-aplikacja-cluster
-
