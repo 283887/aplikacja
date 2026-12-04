@@ -68,6 +68,7 @@ jobs:
           aws ecs describe-task-definition \
             --task-definition nasza-aplikacja-task \
             --query taskDefinition \
+            | jq 'del(.enableFaultInjection)' \
             > task-definition.json
 
       - name: Deploy to Amazon ECS
