@@ -6,10 +6,10 @@ on:
 
 env:
   AWS_REGION: eu-north-1
-  ECR_REPOSITORY: filmweb-app
+  ECR_REPOSITORY: nasza-aplikacja
   IMAGE_TAG: ${{ github.sha }}
-  CONTAINER_NAME: filmweb-app
-  APP_DIR: /home/ec2-user/app   # <-- your target directory on EC2
+  CONTAINER_NAME: nasza-aplikacja
+  APP_PORT: 3000   # change to 80 if your app runs on port 80
 
 jobs:
   deploy:
@@ -42,22 +42,17 @@ jobs:
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
-            # Authenticate Docker to ECR
             aws ecr get-login-password --region eu-north-1 | \
               docker login --username AWS --password-stdin \
               102809077349.dkr.ecr.eu-north-1.amazonaws.com
 
-            # Pull the new image
             docker pull 102809077349.dkr.ecr.eu-north-1.amazonaws.com/${{ env.ECR_REPOSITORY }}:${{ env.IMAGE_TAG }}
 
-            # Stop and remove old container
             docker stop ${{ env.CONTAINER_NAME }} || true
             docker rm ${{ env.CONTAINER_NAME }} || true
 
-            # Run new container, mounting to your app directory
             docker run -d \
               --name ${{ env.CONTAINER_NAME }} \
               --restart always \
-              -p 80:80 \
-              -v ${{ env.APP_DIR }}:/app \
+              -p ${{ env.APP_PORT }}:${{ env.APP_PORT }} \
               102809077349.dkr.ecr.eu-north-1.amazonaws.com/${{ env.ECR_REPOSITORY }}:${{ env.IMAGE_TAG }}
