@@ -71,9 +71,18 @@ jobs:
             | jq 'del(.enableFaultInjection)' \
             > task-definition.json
 
+      - name: Update image in task definition
+        id: task-def
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: nasza-aplikacja
+          image: ${{ steps.build-image.outputs.image }}
+
       - name: Deploy to Amazon ECS
         uses: aws-actions/amazon-ecs-deploy-task-definition@v1
         with:
-          task-definition: task-definition.json
+          task-definition: ${{ steps.task-def.outputs.task-definition }}
           service: nasza-aplikacja-task-service-iza38xlz
           cluster: nasza-aplikacja-cluster
+
