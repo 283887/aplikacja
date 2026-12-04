@@ -8,6 +8,7 @@
     "bcrypt": "^5.1.1",
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.6",
+    "cross-spawn": "^7.1.0",
     "dotenv": "^16.4.5",
     "ejs": "^3.1.9",
     "express": "^4.19.2",
@@ -19,6 +20,7 @@
     "otplib": "^13.5.0",
     "qrcode": "^1.5.4",
     "sanitize-html": "^2.18.1",
+    "tar": "^7.5.19",
     "validator": "^13.11.0"
   },
   "devDependencies": {
