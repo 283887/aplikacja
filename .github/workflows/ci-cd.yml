@@ -54,7 +54,7 @@ jobs:
       - name: Security scan (Trivy)
         uses: aquasecurity/trivy-action@master
         with:
-          trivyignores: ./app2/trivyignore
+          trivyignores: ./app2/.trivyignore
           image-ref: ${{ steps.build-image.outputs.image }}
           exit-code: '1'
           severity: 'CRITICAL'
