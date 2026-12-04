@@ -85,4 +85,3 @@ jobs:
           task-definition: ${{ steps.task-def.outputs.task-definition }}
           service: nasza-aplikacja-task-service-iza38xlz
           cluster: nasza-aplikacja-cluster
-
