@@ -1,6 +1,2 @@
 TO jest test pipelineu!!
-aaaa
-bbbb
-cccc
-dddd
-e
+FINAL test!!1
