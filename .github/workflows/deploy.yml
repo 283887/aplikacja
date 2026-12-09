@@ -3,6 +3,8 @@ name: Deploy to EC2 via ECR
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
 
 env:
   AWS_REGION: eu-north-1
@@ -14,9 +16,111 @@ env:
   BUILD_CONTEXT: app2
 
 jobs:
-  deploy:
+  # ==========================================
+  # 1. SAST: Semgrep + Trivy (fail on CRITICAL)
+  # ==========================================
+  sast:
+    name: SAST (Semgrep & Trivy)
     runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
+      - name: Run Semgrep SAST
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/src" semgrep/semgrep \
+            semgrep scan --config p/owasp-top-ten --config p/nodejs \
+            --sarif --output /src/semgrep.sarif /src || true
+
+      - name: Run Trivy FS Scan (fail on CRITICAL)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: table
+          output: trivy-sast-report.txt
+          severity: CRITICAL
+          exit-code: "1"
+
+      - name: Print Trivy report to UI logs
+        if: always()
+        run: |
+          if [ -f trivy-sast-report.txt ]; then cat trivy-sast-report.txt; fi
+
+      - name: Upload SAST reports as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sast-reports
+          path: |
+            semgrep.sarif
+            trivy-sast-report.txt
+
+  # ==========================================
+  # 2. DAST: Izolowana aplikacja + OWASP ZAP
+  # ==========================================
+  dast:
+    name: DAST (OWASP ZAP Baseline)
+    runs-on: ubuntu-latest
+    needs: sast
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: testuser
+          POSTGRES_PASSWORD: testpassword
+          POSTGRES_DB: filmweb_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build isolated test image
+        run: |
+          docker build \
+            -f ${{ env.DOCKERFILE_PATH }} \
+            -t filmweb-dast-test \
+            ${{ env.BUILD_CONTEXT }}
+
+      - name: Start isolated application container
+        run: |
+          docker run -d \
+            --name filmweb-dast \
+            --network host \
+            -e DATABASE_URL="postgresql://testuser:testpassword@localhost:5432/filmweb_test" \
+            -e PORT=${{ env.APP_PORT }} \
+            filmweb-dast-test
+          sleep 5
+          docker exec filmweb-dast npx prisma migrate deploy || true
+          sleep 5
+          curl -I http://localhost:${{ env.APP_PORT }} || true
+
+      - name: Run OWASP ZAP Baseline Scan
+        uses: zaproxy/action-baseline@v0.12.0
+        with:
+          target: "http://localhost:3000"
+          allow_issue_writing: false
+          fail_action: false
+          artifact_name: dast-zap-report
+
+      - name: Stop isolated container
+        if: always()
+        run: docker rm -f filmweb-dast || true
+
+  # ==========================================
+  # 3. Build, Push to ECR & Deploy to EC2
+  # ==========================================
+  deploy:
+    name: Build, Push & Deploy to EC2
+    runs-on: ubuntu-latest
+    needs: [sast, dast]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
