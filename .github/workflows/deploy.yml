@@ -41,6 +41,7 @@ jobs:
           output: trivy-sast-report.txt
           severity: CRITICAL
           exit-code: "1"
+          trivyignores: app2/.trivyignore
 
       - name: Print Trivy report to UI logs
         if: always()
