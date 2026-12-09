@@ -1,4 +1,5 @@
 {
+  "minimist": "1.2.5",
   "name": "projekt-filmweb",
   "version": "1.0.0",
   "description": "Aplikacja webowa inspirowana filmwebem (SSR + Node.js + Express + PostgreSQL)",
