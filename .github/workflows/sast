@@ -1,0 +1,32 @@
+sast:
+  name: SAST Scan (Semgrep & Trivy)
+  runs-on: ubuntu-latest
+  steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Run Semgrep SAST
+      uses: semgrep/semgrep-action@v1
+      with:
+        config: p/ci
+        generateSarif: "1"
+      continue-on-error: true
+
+    - name: Run Trivy FS Scan (fail on CRITICAL)
+      uses: aquasecurity/trivy-action@0.28.0
+      with:
+        scan-type: fs
+        scan-ref: .
+        format: json
+        output: trivy-sast.json
+        severity: CRITICAL
+        exit-code: "1"
+
+    - name: Upload SAST reports
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: sast-reports
+        path: |
+          semgrep.sarif
+          trivy-sast.json
