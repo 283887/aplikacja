@@ -103,16 +103,21 @@ jobs:
           curl -I http://localhost:${{ env.APP_PORT }} || true
 
       - name: Run OWASP ZAP Baseline Scan
-        uses: zaproxy/action-baseline@v0.12.0
-        with:
-          target: "http://localhost:3000"
-          allow_issue_writing: false
-          fail_action: false
-          artifact_name: dast-zap-report
+        run: |
+          mkdir -p zap-reports
+          chmod 777 zap-reports
+          docker run --rm --network host \
+            -v "${{ github.workspace }}/zap-reports:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:${{ env.APP_PORT }} \
+            -r zap-report.html -w zap-report.md || true
 
-      - name: Stop isolated container
+      - name: Upload DAST report as artifact
         if: always()
-        run: docker rm -f filmweb-dast || true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dast-zap-report
+          path: zap-reports/
 
   # ==========================================
   # 3. Build, Push to ECR & Deploy to EC2
