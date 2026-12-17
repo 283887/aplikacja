@@ -23,10 +23,60 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
 // Middleware
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
+// Middleware z limitem rozmiaru payloadu (1a)
+app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+app.use(express.json({ limit: '10kb' }));
+
+// Przechwycenie uszkodzonego JSON-a i zbyt dużych żądań (1a)
+app.use((err, req, res, next) => {
+    if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+        return res.status(400).json({ error: 'Nieprawidłowy format JSON w ciele żądania.' });
+    }
+    if (err.type === 'entity.too.large') {
+        return res.status(413).json({ error: 'Przekroczono maksymalny rozmiar żądania (10 KB).' });
+    }
+    next(err);
+});
+
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, '../public')));
+
+// --- HELPERY WALIDACJI I SANITYZACJI (1a) ---
+const parsePositiveInt = (val) => {
+    if (typeof val === 'number') return Number.isInteger(val) && val > 0 ? val : null;
+    if (typeof val === 'string' && /^\d+$/.test(val.trim())) {
+        const parsed = Number.parseInt(val.trim(), 10);
+        return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+    }
+    return null;
+};
+
+const sanitizeComment = (raw) => {
+    if (typeof raw !== 'string') return '';
+    return sanitizeHtml(raw, {
+        allowedTags: ['b', 'i', 'em', 'strong', 'a'],
+        allowedAttributes: { a: ['href'] },
+        allowedSchemes: ['http', 'https']
+    }).trim();
+};
+
+const validateRatingJsonPayload = (req, res, next) => {
+    if (!req.is('application/json')) {
+        return res.status(415).json({ error: 'Wymagany nagłówek Content-Type: application/json.' });
+    }
+    const body = req.body;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return res.status(400).json({ error: 'Payload musi być obiektem JSON.' });
+    }
+    const unknownKeys = Object.keys(body).filter((k) => !['value'].includes(k));
+    if (unknownKeys.length > 0) {
+        return res.status(400).json({ error: `Niedozwolone pola w JSON: ${unknownKeys.join(', ')}` });
+    }
+    if (typeof body.value !== 'number' || !Number.isInteger(body.value) || body.value < 1 || body.value > 10) {
+        return res.status(400).json({ error: 'Pole "value" musi być liczbą całkowitą od 1 do 10.' });
+    }
+    next();
+};
 
 //Limit błędnych logowań
 const authLimiter = rateLimit({
@@ -123,10 +173,12 @@ app.get('/login', (req, res) => {
 app.post('/auth/register', async (req, res) => {
     try {
         let { username, email, password } = req.body;
+        if (typeof username !== 'string' || typeof email !== 'string' || typeof password !== 'string') {
+            return res.status(400).render('login', { error: 'Nieprawidłowy format danych wejściowych.', success: null });
+        }
 
-        username = (username || '').trim();
-        email = (email || '').trim().toLowerCase();
-        password = password || '';
+        username = username.trim();
+        email = email.trim().toLowerCase();
 
         if (!username || !email || !password) {
             return res.render('login', { error: 'Wszystkie pola są wymagane!', success: null });
@@ -140,6 +192,13 @@ app.post('/auth/register', async (req, res) => {
             return res.render('login', { 
                 error: 'Nazwa użytkownika musi mieć od 3 do 25 znaków.', 
                 success: null 
+            });
+        }
+
+        if (!/^[a-zA-Z0-9_ -]+$/.test(username)) {
+            return res.status(400).render('login', {
+                error: 'Nazwa użytkownika może zawierać tylko litery, cyfry, spacje, myślniki i podkreślenia.',
+                success: null
             });
         }
 
@@ -176,6 +235,10 @@ app.post('/auth/register', async (req, res) => {
 app.post('/auth/login', authLimiter, async (req, res) => {
     try {
         const { identifier, password } = req.body;
+
+        if (typeof identifier !== 'string' || typeof password !== 'string' || !identifier.trim() || !password) {
+            return res.status(400).render('login', { error: 'Podaj login/e-mail oraz hasło.', success: null });
+        }
 
         const user = await prisma.user.findFirst({
             where: { OR: [{ email: identifier }, { username: identifier }] }
@@ -523,9 +586,11 @@ app.post('/comments/:commentId/reactions', async (req, res) => {
     if (!req.user) return res.redirect('/login');
 
     try {
-        const commentId = parseInt(req.params.commentId);
+        const commentId = parsePositiveInt(req.params.commentId);
+        if (!commentId) return res.status(400).send('Nieprawidłowy identyfikator komentarza.');
+
         const allowed = ['👍', '❤️', '😂', '😮', '👎'];
-        const type = String(req.body.type || '').trim();
+        const type = typeof req.body.type === 'string' ? req.body.type.trim() : '';
 
         if (!allowed.includes(type)) {
             return res.redirect('back');
@@ -555,7 +620,8 @@ app.post('/comments/:commentId/reactions', async (req, res) => {
 // 8. Szczegóły filmu, oceny i komentarze
 app.get('/movies/:id', async (req, res) => {
     try {
-        const movieId = parseInt(req.params.id);
+        const movieId = parsePositiveInt(req.params.id);
+        if (!movieId) return res.status(400).send('Nieprawidłowy identyfikator filmu.');
         const movie = await prisma.movie.findUnique({
             where: { id: movieId },
             include: {
@@ -617,8 +683,11 @@ app.get('/movies/:id', async (req, res) => {
 app.post('/movies/:id/rate', async (req, res) => {
     if (!req.user) return res.redirect('/login');
     try {
-        const movieId = parseInt(req.params.id);
-        const value = parseInt(req.body.value);
+        const movieId = parsePositiveInt(req.params.id);
+        const value = parsePositiveInt(req.body.value);
+        if (!movieId || !value || value < 1 || value > 10) {
+            return res.status(400).send('Nieprawidłowe dane: ocena musi być liczbą całkowitą od 1 do 10.');
+        }
 
         await prisma.rating.upsert({
             where: { userId_movieId: { userId: req.user.id, movieId } },
@@ -641,29 +710,59 @@ app.post('/movies/:id/rate', async (req, res) => {
     }
 });
 
+// 9b. JSON API do oceniania filmu z walidacją payloadu (1a)
+app.post('/api/movies/:id/rate', validateRatingJsonPayload, async (req, res) => {
+    if (!req.user) return res.status(401).json({ error: 'Wymagane uwierzytelnienie.' });
+
+    const movieId = parsePositiveInt(req.params.id);
+    if (!movieId) return res.status(400).json({ error: 'Nieprawidłowy identyfikator filmu.' });
+
+    try {
+        const movie = await prisma.movie.findUnique({ where: { id: movieId } });
+        if (!movie) return res.status(404).json({ error: 'Film nie został znaleziony.' });
+
+        const { value } = req.body;
+        await prisma.rating.upsert({
+            where: { userId_movieId: { userId: req.user.id, movieId } },
+            update: { value },
+            create: { value, userId: req.user.id, movieId }
+        });
+
+        const allRatings = await prisma.rating.findMany({ where: { movieId } });
+        const avg = allRatings.reduce((sum, r) => sum + r.value, 0) / allRatings.length;
+
+        await prisma.movie.update({ where: { id: movieId }, data: { averageRating: avg } });
+
+        return res.status(200).json({ movieId, rating: value, averageRating: Number(avg.toFixed(2)) });
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ error: 'Wystąpił wewnętrzny błąd serwera.' });
+    }
+});
+
 // 10. System komentarzy i odpowiedzi (wątkowanie)
 app.post('/movies/:id/comments', async (req, res) => {
     if (!req.user) return res.redirect('/login');
     try {
-        const movieId = parseInt(req.params.id);
-        const { content, parentId } = req.body;
+        const movieId = parsePositiveInt(req.params.id);
+        if (!movieId) return res.status(400).send('Nieprawidłowy identyfikator filmu.');
 
-// Sanityzacja: dozwolone tylko proste tagi formatowania tekstu
-        const cleanContent = sanitizeHtml(req.body.content || '', {
-            allowedTags: ['b', 'i', 'em', 'strong', 'a'],
-            allowedAttributes: { 'a': ['href'] }
-        }).trim();
-
-        if (!cleanContent) {
-            return res.redirect(`/movies/${movieId}`);
+        let parsedParentId = null;
+        if (req.body.parentId !== undefined && req.body.parentId !== '') {
+            parsedParentId = parsePositiveInt(req.body.parentId);
+            if (!parsedParentId) return res.status(400).send('Nieprawidłowy identyfikator komentarza nadrzędnego.');
         }
+
+        const cleanContent = sanitizeComment(req.body.content);
+        if (!cleanContent) return res.redirect(`/movies/${movieId}`);
+        if (cleanContent.length > 1000) return res.status(400).send('Komentarz może mieć maksymalnie 1000 znaków.');
 
         await prisma.comment.create({
             data: {
                 content: cleanContent,
                 userId: req.user.id,
                 movieId,
-                parentId: parentId ? parseInt(parentId) : null
+                parentId: parsedParentId
             }
         });
 
@@ -678,17 +777,12 @@ app.post('/movies/:id/comments', async (req, res) => {
 const handleCommentEdit = async (req, res) => {
     if (!req.user) return res.redirect('/login');
     try {
-        const commentId = parseInt(req.params.id);
+        const commentId = parsePositiveInt(req.params.id);
+        if (!commentId) return res.status(400).send('Nieprawidłowy identyfikator komentarza.');
 
-        // Sanityzacja edytowanej treści
-        const cleanContent = sanitizeHtml(req.body.content || '', {
-            allowedTags: ['b', 'i', 'em', 'strong', 'a'],
-            allowedAttributes: { 'a': ['href'] }
-        }).trim();
-
-        if (!cleanContent) {
-            return res.redirect('back');
-        }
+        const cleanContent = sanitizeComment(req.body.content);
+        if (!cleanContent) return res.redirect('back');
+        if (cleanContent.length > 1000) return res.status(400).send('Komentarz może mieć maksymalnie 1000 znaków.');
 
         const comment = await prisma.comment.findUnique({ where: { id: commentId } });
         if (!comment || comment.userId !== req.user.id) {
@@ -714,7 +808,8 @@ app.put('/comments/:id', handleCommentEdit);
 const handleCommentDelete = async (req, res) => {
     if (!req.user) return res.redirect('/login');
     try {
-        const commentId = parseInt(req.params.id);
+        const commentId = parsePositiveInt(req.params.id);
+        if (!commentId) return res.status(400).send('Nieprawidłowy identyfikator komentarza.');
         const comment = await prisma.comment.findUnique({ 
             where: { id: commentId }
         });

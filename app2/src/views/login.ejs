@@ -88,14 +88,14 @@
                                         <label for="regUsername" class="form-label">Nazwa użytkownika</label>
                                         <div class="input-group">
                                             <span class="input-group-text"><i class="bi bi-person-plus"></i></span>
-                                            <input type="text" class="form-control" id="regUsername" name="username" required placeholder="np. JanKowalski">
+                                            <input type="text" class="form-control" id="regUsername" name="username" required minlength="3" maxlength="25" pattern="[a-zA-Z0-9_ -]+" title="Od 3 do 25 znaków: litery, cyfry, spacje, myślniki i podkreślenia" placeholder="np. JanKowalski">
                                         </div>
                                     </div>
                                     <div class="mb-3">
                                         <label for="regEmail" class="form-label">Adres e-mail</label>
                                         <div class="input-group">
                                             <span class="input-group-text"><i class="bi bi-envelope"></i></span>
-                                            <input type="email" class="form-control" id="regEmail" name="email" required placeholder="nazwa@example.com">
+                                            <input type="email" class="form-control" id="regEmail" name="email" required maxlength="100" placeholder="nazwa@example.com">
                                         </div>
                                         <div class="form-text">E-mail posłuży do pierwszego logowania i resetu hasła.</div>
                                     </div>
@@ -103,7 +103,7 @@
                                         <label for="regPassword" class="form-label">Hasło</label>
                                         <div class="input-group">
                                             <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
-                                            <input type="password" class="form-control" id="regPassword" name="password" required placeholder="Minimum 6 znaków">
+                                            <input type="password" class="form-control" id="regPassword" name="password" required minlength="8" maxlength="128" pattern="(?=.*[A-Z])(?=.*\d).{8,}" title="Minimum 8 znaków, co najmniej jedna wielka litera i jedna cyfra" placeholder="Min. 8 znaków, 1 wielka litera, 1 cyfra">
                                         </div>
                                     </div>
                                     <button type="submit" class="btn btn-dark w-100 fw-bold py-2">Utwórz konto</button>

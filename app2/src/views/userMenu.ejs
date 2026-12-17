@@ -87,7 +87,7 @@
 
                         <form action="/user/upload-avatar" method="POST" enctype="multipart/form-data" class="mb-2">
                             <div class="mb-3">
-                                <input type="file" class="form-control" id="avatar" name="avatar" accept=".jpg, .jpeg, .png, .gif" required>
+                                <input type="file" class="form-control" id="avatar" name="avatar" accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif" required>
                             </div>
                             <button type="submit" class="btn btn-warning fw-semibold">
                                 <i class="bi bi-upload"></i> Zapisz zdjęcie
@@ -111,7 +111,7 @@
                         <form action="/user/update-username" method="POST">
                             <div class="mb-3">
                                 <label for="newUsername" class="form-label">Nowa nazwa użytkownika</label>
-                                <input type="text" class="form-control" id="newUsername" name="newUsername" required placeholder="Wpisz nową nazwę">
+                                <input type="text" class="form-control" id="newUsername" name="newUsername" required minlength="3" maxlength="25" pattern="[a-zA-Z0-9_ -]+" title="Od 3 do 25 znaków: litery, cyfry, spacje, myślniki i podkreślenia" placeholder="Wpisz nową nazwę">
                             </div>
                             <button type="submit" class="btn btn-warning fw-semibold">Zaktualizuj nazwę</button>
                         </form>
@@ -129,7 +129,7 @@
                             </div>
                             <div class="mb-3">
                                 <label for="newPassword" class="form-label">Nowe hasło</label>
-                                <input type="password" class="form-control" id="newPassword" name="newPassword" required placeholder="••••••••">
+                                <input type="password" class="form-control" id="newPassword" name="newPassword" required minlength="8" maxlength="128" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}" title="Minimum 8 znaków, mała i wielka litera oraz cyfra" placeholder="Min. 8 znaków, mała i wielka litera, cyfra">
                             </div>
                             <button type="submit" class="btn btn-dark fw-semibold">Zmień hasło</button>
                         </form>
