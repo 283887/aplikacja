@@ -64,7 +64,7 @@
             <% if (user) { %>
                 <form action="/movies/<%= movie.id %>/comments" method="POST" class="mb-4">
                     <div class="mb-3">
-                        <textarea name="content" class="form-control" rows="3" placeholder="Napisz co myślisz o tym filmie..." required></textarea>
+                        <textarea name="content" class="form-control" rows="3" maxlength="1000" placeholder="Napisz co myślisz o tym filmie..." required></textarea>
                     </div>
                     <button type="submit" class="btn btn-primary btn-sm">Dodaj komentarz</button>
                 </form>
@@ -144,7 +144,7 @@ const reactionCounts = {};
                                 <!-- POPRAWIONY FORMULARZ EDYCJI: akcja wskazuje na /comments/:id/edit -->
                                 <form action="/comments/<%= comment.id %>/edit" method="POST" id="edit-form-<%= comment.id %>" class="d-none mt-2">
                                     <div class="input-group input-group-sm mb-2">
-                                        <input type="text" name="content" class="form-control" value="<%= comment.content %>" required>
+                                        <input type="text" name="content" class="form-control" value="<%= comment.content %>" maxlength="1000" required>
                                         <button class="btn btn-success" type="submit">Zapisz</button>
                                         <button class="btn btn-outline-secondary" type="button" onclick="toggleEditForm('<%= comment.id %>')">Anuluj</button>
                                     </div>
@@ -161,7 +161,7 @@ const reactionCounts = {};
                                 <form action="/movies/<%= movie.id %>/comments" method="POST" id="reply-form-<%= comment.id %>" class="d-none mt-2">
                                     <input type="hidden" name="parentId" value="<%= comment.id %>">
                                     <div class="input-group input-group-sm">
-                                        <input type="text" name="content" class="form-control" placeholder="Napisz odpowiedź..." required>
+                                        <input type="text" name="content" class="form-control" placeholder="Napisz odpowiedź..." maxlength="1000" required>
                                         <button class="btn btn-outline-primary" type="submit">Wyślij</button>
                                     </div>
                                 </form>
@@ -210,7 +210,7 @@ const reactionCounts = {};
                                                     <!-- POPRAWIONY FORMULARZ EDYCJI ODPOWIEDZI -->
                                                     <form action="/comments/<%= reply.id %>/edit" method="POST" id="edit-form-<%= reply.id %>" class="d-none mt-2">
                                                         <div class="input-group input-group-sm mb-1">
-                                                            <input type="text" name="content" class="form-control" value="<%= reply.content %>" required>
+                                                            <input type="text" name="content" class="form-control" value="<%= reply.content %>" maxlength="1000" required>
                                                             <button class="btn btn-success" type="submit">Zapisz</button>
                                                             <button class="btn btn-outline-secondary" type="button" onclick="toggleEditForm('<%= reply.id %>')">Anuluj</button>
                                                         </div>
