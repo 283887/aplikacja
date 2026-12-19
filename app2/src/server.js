@@ -12,6 +12,8 @@ const QRCode = require('qrcode');
 const multer = require('multer');
 const rateLimit = require('express-rate-limit');
 const sanitizeHtml = require('sanitize-html');
+const helmet = require('helmet');
+const cors = require('cors');
 
 const prisma = new PrismaClient();
 const app = express();
@@ -23,6 +25,24 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
 // Middleware
+// Nagłówki bezpieczeństwa (2a)
+app.use(helmet({
+    contentSecurityPolicy: {
+        directives: {
+            defaultSrc: ["'self'"],
+            scriptSrc: ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net"],
+            styleSrc: ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net"],
+            imgSrc: ["'self'", "data:", "https:"],
+            fontSrc: ["'self'", "https://cdn.jsdelivr.net"]
+        }
+    }
+}));
+
+// Konfiguracja CORS (2c)
+app.use(cors({
+    origin: 'https://miaumiau3000.duckdns.org',
+    credentials: true
+}));
 // Middleware z limitem rozmiaru payloadu (1a)
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 app.use(express.json({ limit: '10kb' }));
@@ -92,6 +112,17 @@ const authLimiter = rateLimit({
         });
     }
 });
+
+// Limit wywołań API (2e)
+const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minut
+    max: 100, // max 100 żądań na IP w ciągu 15 minut
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Zbyt wiele żądań do API. Spróbuj ponownie później.' }
+});
+
+app.use('/api/', apiLimiter);
 
 // Konfiguracja Multer (upload zdjęć profilowych, ograniczenie rozmiaru do 2MB i filtr rozszerzeń)
 const storage = multer.diskStorage({
@@ -259,7 +290,7 @@ app.post('/auth/login', authLimiter, async (req, res) => {
             res.cookie('pending_2fa', pendingToken, {
                 httpOnly: true,
                 secure: process.env.NODE_ENV === 'production',
-                sameSite: 'lax',
+                sameSite: 'strict',
                 maxAge: 5 * 60 * 1000
             });
             return res.redirect('/auth/2fa/verify');
@@ -270,7 +301,7 @@ app.post('/auth/login', authLimiter, async (req, res) => {
         res.cookie('token', token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
-            sameSite: 'lax',
+            sameSite: 'strict',
             maxAge: 10 * 60 * 1000
         });
 
@@ -943,7 +974,7 @@ app.post('/auth/2fa/verify', async (req, res) => {
         res.cookie('token', fullToken, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
-            sameSite: 'lax',
+            sameSite: 'strict',
             maxAge: 10 * 60 * 1000
         });
 
