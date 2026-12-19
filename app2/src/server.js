@@ -289,7 +289,7 @@ app.post('/auth/login', authLimiter, async (req, res) => {
             const pendingToken = jwt.sign({ userId: user.id, is2faPending: true }, JWT_SECRET, { expiresIn: '5m' });
             res.cookie('pending_2fa', pendingToken, {
                 httpOnly: true,
-                secure: process.env.NODE_ENV === 'production',
+                secure: true,
                 sameSite: 'strict',
                 maxAge: 5 * 60 * 1000
             });
@@ -300,7 +300,7 @@ app.post('/auth/login', authLimiter, async (req, res) => {
 
         res.cookie('token', token, {
             httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
+            secure: true,
             sameSite: 'strict',
             maxAge: 10 * 60 * 1000
         });
@@ -973,7 +973,7 @@ app.post('/auth/2fa/verify', async (req, res) => {
         const fullToken = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: '10m' });
         res.cookie('token', fullToken, {
             httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
+            secure: true,
             sameSite: 'strict',
             maxAge: 10 * 60 * 1000
         });
