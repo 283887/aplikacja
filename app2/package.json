@@ -21,9 +21,9 @@
     "qrcode": "^1.5.4",
     "sanitize-html": "^2.18.1",
     "tar": "^7.5.19",
-    "validator": "^13.11.0"
+    "validator": "^13.11.0",
     "cors": "^2.8.6",
-    "helmet": "^8.3.1",
+    "helmet": "^8.3.1"
   },
   "devDependencies": {
     "nodemon": "^3.1.0",
